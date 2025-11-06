@@ -1,7 +1,20 @@
-import { useState, useEffect } from "react";
-import { Heart, Sparkles } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Heart, Sparkles, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import hijabiGirl from "@/assets/hijabi-girl.png";
+
+interface Particle {
+  id: number;
+  x: number;
+  y: number;
+  emoji: string;
+}
+
+interface ClickRipple {
+  id: number;
+  x: number;
+  y: number;
+}
 
 const screens = [
   {
@@ -73,10 +86,51 @@ const screens = [
 const BirthdayCard = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [particles, setParticles] = useState<Particle[]>([]);
+  const [clickRipples, setClickRipples] = useState<ClickRipple[]>([]);
+  const [balloonPops, setBalloonPops] = useState<number[]>([]);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const particleIdRef = useRef(0);
+  const rippleIdRef = useRef(0);
+
+  const createParticles = (x: number, y: number) => {
+    const emojis = ["💖", "✨", "🌸", "💝", "⭐", "🌙"];
+    const newParticles: Particle[] = [];
+    
+    for (let i = 0; i < 8; i++) {
+      newParticles.push({
+        id: particleIdRef.current++,
+        x,
+        y,
+        emoji: emojis[Math.floor(Math.random() * emojis.length)],
+      });
+    }
+    
+    setParticles((prev) => [...prev, ...newParticles]);
+    
+    setTimeout(() => {
+      setParticles((prev) => prev.filter((p) => !newParticles.find((np) => np.id === p.id)));
+    }, 1000);
+  };
+
+  const createRipple = (x: number, y: number) => {
+    const ripple = { id: rippleIdRef.current++, x, y };
+    setClickRipples((prev) => [...prev, ripple]);
+    
+    setTimeout(() => {
+      setClickRipples((prev) => prev.filter((r) => r.id !== ripple.id));
+    }, 800);
+  };
 
   const handleNext = () => {
+    if (isTransitioning) return;
+    
     if (currentIndex < screens.length - 1) {
-      setCurrentIndex(currentIndex + 1);
+      setIsTransitioning(true);
+      setTimeout(() => {
+        setCurrentIndex(currentIndex + 1);
+        setIsTransitioning(false);
+      }, 300);
     } else {
       setShowConfetti(true);
     }
@@ -101,10 +155,34 @@ const BirthdayCard = () => {
     return () => window.removeEventListener("keydown", handleKeyboard);
   }, [currentIndex]);
 
+  const handleBalloonClick = (balloonNum: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    
+    if (balloonPops.includes(balloonNum)) return;
+    
+    setBalloonPops((prev) => [...prev, balloonNum]);
+    createParticles(e.clientX, e.clientY);
+    
+    // Reset after animation
+    setTimeout(() => {
+      setBalloonPops((prev) => prev.filter((b) => b !== balloonNum));
+    }, 1500);
+  };
+
+  const handleCardClick = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest("button") || (e.target as HTMLElement).closest(".balloon")) {
+      return;
+    }
+    
+    createRipple(e.clientX, e.clientY);
+    createParticles(e.clientX, e.clientY);
+    handleNext();
+  };
+
   const currentScreen = screens[currentIndex];
 
   return (
-    <div className="min-h-screen relative overflow-hidden" style={{ background: "var(--gradient-sky)" }}>
+    <div className="min-h-screen relative overflow-hidden cursor-pointer" style={{ background: "var(--gradient-sky)" }}>
       {/* Starry Background */}
       <div className="absolute inset-0 pointer-events-none">
         {[...Array(50)].map((_, i) => (
@@ -121,23 +199,63 @@ const BirthdayCard = () => {
         ))}
       </div>
 
-      {/* Floating Balloons */}
-      <div className="absolute inset-0 pointer-events-none">
+      {/* Interactive Floating Balloons */}
+      <div className="absolute inset-0">
         {[1, 2, 3, 4, 5, 6, 7].map((num) => (
-          <img
+          <div
             key={num}
-            src={`/b${num}.png`}
-            alt={`balloon ${num}`}
-            className="absolute w-16 h-20 object-contain animate-float-slow opacity-70"
+            className={`balloon absolute w-20 h-24 cursor-pointer transition-all duration-300 hover:scale-125 ${
+              balloonPops.includes(num) ? "animate-ping opacity-0" : "animate-float-slow opacity-80 hover:opacity-100"
+            }`}
             style={{
               left: `${(num * 14) % 90}%`,
               top: `${(num * 11) % 80}%`,
               animationDelay: `${num * 0.5}s`,
               animationDuration: `${4 + num * 0.3}s`,
             }}
-          />
+            onClick={(e) => handleBalloonClick(num, e)}
+          >
+            <img
+              src={`/b${num}.png`}
+              alt={`balloon ${num}`}
+              className="w-full h-full object-contain drop-shadow-lg"
+              onError={(e) => {
+                // Fallback if balloon images don't exist
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+          </div>
         ))}
       </div>
+
+      {/* Click Particles */}
+      {particles.map((particle) => (
+        <div
+          key={particle.id}
+          className="fixed text-3xl pointer-events-none z-50"
+          style={{
+            left: particle.x,
+            top: particle.y,
+            animation: "particleBurst 1s ease-out forwards",
+          }}
+        >
+          {particle.emoji}
+        </div>
+      ))}
+
+      {/* Click Ripples */}
+      {clickRipples.map((ripple) => (
+        <div
+          key={ripple.id}
+          className="fixed pointer-events-none z-40"
+          style={{
+            left: ripple.x - 50,
+            top: ripple.y - 50,
+          }}
+        >
+          <div className="w-24 h-24 rounded-full border-4 border-primary/40 animate-ping" />
+        </div>
+      ))}
 
       {/* Main Card Container */}
       <div className="relative z-10 min-h-screen flex items-center justify-center p-4">
@@ -147,38 +265,66 @@ const BirthdayCard = () => {
             boxShadow: "var(--shadow-romantic)",
             minHeight: "600px",
           }}
-          onClick={(e) => {
-            if (!(e.target as HTMLElement).closest("button")) {
-              handleNext();
-            }
-          }}
+          onClick={handleCardClick}
         >
-          {/* Floating Heart */}
-          <div className="absolute top-8 right-8 z-20 pointer-events-none">
-            <div className="animate-heartbeat">
-              <Heart className="w-16 h-16" fill="hsl(var(--romantic-pink))" stroke="none" />
+          {/* Interactive Floating Heart */}
+          <div 
+            className="absolute top-8 right-8 z-20 cursor-pointer group"
+            onClick={(e) => {
+              e.stopPropagation();
+              createParticles(e.clientX, e.clientY);
+            }}
+          >
+            <div className="animate-heartbeat group-hover:scale-125 transition-transform duration-300">
+              <Heart className="w-16 h-16 group-hover:drop-shadow-2xl" fill="hsl(var(--romantic-pink))" stroke="none" />
             </div>
+          </div>
+
+          {/* Floating Stars */}
+          <div className="absolute top-1/4 left-8 animate-float cursor-pointer" onClick={(e) => {
+            e.stopPropagation();
+            createParticles(e.clientX, e.clientY);
+          }}>
+            <Star className="w-8 h-8 text-accent fill-accent animate-twinkle" />
+          </div>
+          <div className="absolute bottom-1/4 right-16 animate-float-slow cursor-pointer" onClick={(e) => {
+            e.stopPropagation();
+            createParticles(e.clientX, e.clientY);
+          }}>
+            <Sparkles className="w-10 h-10 text-primary animate-twinkle" />
           </div>
 
           {/* Content Screen */}
           <div className="relative p-12 md:p-16 min-h-[600px] flex flex-col items-center justify-center text-center">
-            <div className="animate-fade-scale space-y-6 max-w-2xl">
+            <div 
+              className={`space-y-6 max-w-2xl transition-all duration-500 ${
+                isTransitioning ? "opacity-0 scale-95" : "opacity-100 scale-100"
+              }`}
+            >
               {/* Hijabi Girl Image on certain screens */}
               {(currentIndex === 0 || currentIndex === screens.length - 1) && (
                 <div className="mb-8 flex justify-center">
-                  <img
-                    src={hijabiGirl}
-                    alt="Emaan"
-                    className="w-40 h-40 rounded-full object-cover animate-float border-4 border-primary/30"
-                    style={{ boxShadow: "var(--shadow-glow)" }}
-                  />
+                  <div 
+                    className="cursor-pointer group"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      createParticles(e.clientX, e.clientY);
+                    }}
+                  >
+                    <img
+                      src={hijabiGirl}
+                      alt="Emaan"
+                      className="w-40 h-40 rounded-full object-cover animate-float border-4 border-primary/30 group-hover:scale-110 group-hover:border-primary/60 transition-all duration-300"
+                      style={{ boxShadow: "var(--shadow-glow)" }}
+                    />
+                  </div>
                 </div>
               )}
 
-              <h1 className="text-4xl md:text-5xl font-bold text-foreground leading-tight">
+              <h1 className="text-4xl md:text-5xl font-bold text-foreground leading-tight animate-fade-scale">
                 {currentScreen.title}
                 {currentScreen.nickname && (
-                  <span className="text-shimmer"> {currentScreen.nickname}</span>
+                  <span className="text-shimmer inline-block hover:scale-110 transition-transform cursor-pointer"> {currentScreen.nickname}</span>
                 )}
               </h1>
 
