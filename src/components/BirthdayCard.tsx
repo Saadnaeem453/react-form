@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { Heart, Sparkles, Star } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Heart, Sparkles, Star, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import hijabiGirl from "@/assets/hijabi-girl.png";
 
@@ -19,69 +19,71 @@ interface ClickRipple {
 const screens = [
   {
     title: "Happy Birthday, Emaan",
-    message: "My Shona, on your special day I want to hold your hand and say — you are my world.",
+    message: "My Shona — today I celebrate you. Your smile makes my days softer and brighter.",
     nickname: "Shona",
     hint: "Click anywhere to continue",
   },
   {
-    title: "To my Meri Alima",
-    message: "Every prayer I whisper has your name — may Allah bless you with light, love, and ease.",
-    nickname: "Meri Alima",
-    dua: "May Allah grant you joy and long life. (اللهم اجعل لها سعادة وراحة)",
+    title: "To Future ",
+    message: "Every prayer I whisper has your name. I pray Allah fills your life with light and ease.",
+    nickname: "Alima",
+    dua: "اللهم بارك لها في عمرها وارزقها الخير\n(Allahumma barik laha fi 'umriha warzuqha al-khair)\n\"O Allah, bless her life and grant her good.\"",
     hint: "Tap to read more",
   },
   {
     title: "Little memories",
-    message: "I remember your smile the first time — like dawn after a long night. You brighten everything.",
+    message: "I keep small moments of you in my heart — your quiet laugh, your thoughtful silence. They mean so much.",
     nickname: "",
     hint: "Keep going, my Shehzadi",
   },
   {
-    title: "Why I love you",
-    message: "You are patient, kind and you make little homes in every place you go — I love how you pray, how you laugh.",
+    title: "Why I admire you",
+    message: "You are gentle, steady in faith, and kind in ways big and small. I admire the person you are.",
     nickname: "",
     hint: "Next",
   },
   {
-    title: "Promise",
-    message: "I promise to protect your heart, to listen, and to grow with you — in faith and in joy.",
+    title: "A humble wish",
+    message: "I don’t want to push my will on you — only to support you. I sincerely hope to be someone who uplifts you.",
     nickname: "",
     hint: "Slide ahead",
   },
   {
-    title: "Surprise",
-    message: "Tonight, your favourite meal. Tomorrow, a morning walk. Forever, my best company.",
+    title: "Wishes for your days",
+    message: "May each morning bring you peace, each evening bring you rest, and every step bring you nearer to happiness.",
     nickname: "",
     hint: "One more click",
   },
   {
-    title: "Short note",
-    message: "Shona, your name is my calm. When I say 'Emaan' I feel blessed to have you near.",
-    nickname: "Shona",
+    title: "Short, honest line ",
+    message: "Kaky, when I say your name my heart feels calm. I am grateful for you, always.",
+    nickname: "Kaky",
     hint: "Keep clicking ♥",
   },
   {
     title: "Gift of faith",
-    message: "I ask Allah to keep your faith strong, your heart gentle, and our home full of mercy.",
+    message: "I ask Allah to strengthen your iman, to make your heart firm, and to surround you with mercy.",
     nickname: "",
-    dua: "(اللهم اجعل بيتنا مليئا بالرحمة)",
+    dua: "ربنا زدها إيمانا وطمأنينة\n(Rabbana zidha imanan wa tum'anīnah)\n\"O Lord, increase her in faith and tranquility.\"",
     hint: "Almost there",
   },
   {
-    title: "Two words",
-    message: "I love you — not just in words, but in every small promise I keep.",
+    title: "Best future",
+    message: "May Allah open doors of goodness for you — in health, in work, in love, and in faith.",
     nickname: "",
+    dua: "اللهم ارزقها خير الدنيا والآخرة\n(Allahumma arzuqha khayr al-dunya wal-akhirah)\n\"O Allah, grant her the best of this world and the next.\"",
     hint: "One final click",
   },
   {
-    title: "Happy Birthday, My Kaka",
-    message: "Emaan, my Shehzadi — May this year bring your dreams closer. I will walk beside you, always.",
-    nickname: "Shehzadi",
-    footer: "With all my love, — Your Kaka",
+    title: "Happy Birthday ",
+    message: "I wish you a beautiful year ahead. May Allah grant you every good wish and make your path easy.",
+    nickname: "Emaan",
+    footer: "With warm duas and love — Your Kaka",
     hint: "Reload to view again",
     final: true,
   },
 ];
+
 
 const BirthdayCard = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -90,6 +92,8 @@ const BirthdayCard = () => {
   const [clickRipples, setClickRipples] = useState<ClickRipple[]>([]);
   const [balloonPops, setBalloonPops] = useState<number[]>([]);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isHeartOpened, setIsHeartOpened] = useState(false);
+  const [isRibbonVisible, setIsRibbonVisible] = useState(true);
   const particleIdRef = useRef(0);
   const rippleIdRef = useRef(0);
 
@@ -122,24 +126,39 @@ const BirthdayCard = () => {
     }, 800);
   };
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     if (isTransitioning) return;
     
     if (currentIndex < screens.length - 1) {
       setIsTransitioning(true);
       setTimeout(() => {
-        setCurrentIndex(currentIndex + 1);
+        setCurrentIndex((prev) => prev + 1);
         setIsTransitioning(false);
       }, 300);
     } else {
       setShowConfetti(true);
     }
-  };
+  }, [currentIndex, isTransitioning]);
 
-  const handlePrev = () => {
+  const handlePrev = useCallback(() => {
     if (currentIndex > 0) {
-      setCurrentIndex(currentIndex - 1);
+      setIsTransitioning(true);
+      setTimeout(() => {
+        setCurrentIndex((prev) => prev - 1);
+        setIsTransitioning(false);
+      }, 300);
     }
+  }, [currentIndex]);
+
+  const handleRibbonClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    createParticles(e.clientX, e.clientY);
+    // Fade out ribbon
+    setIsRibbonVisible(false);
+    // After ribbon fades, open heart
+    setTimeout(() => {
+      setIsHeartOpened(true);
+    }, 600);
   };
 
   useEffect(() => {
@@ -153,6 +172,14 @@ const BirthdayCard = () => {
 
     window.addEventListener("keydown", handleKeyboard);
     return () => window.removeEventListener("keydown", handleKeyboard);
+  }, [handleNext, handlePrev]);
+
+  // Reset heart and ribbon when going back to first screen
+  useEffect(() => {
+    if (currentIndex === 0) {
+      setIsHeartOpened(false);
+      setIsRibbonVisible(true);
+    }
   }, [currentIndex]);
 
   const handleBalloonClick = (balloonNum: number, e: React.MouseEvent) => {
@@ -170,7 +197,12 @@ const BirthdayCard = () => {
   };
 
   const handleCardClick = (e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest("button") || (e.target as HTMLElement).closest(".balloon")) {
+    if ((e.target as HTMLElement).closest("button") || (e.target as HTMLElement).closest(".balloon") || (e.target as HTMLElement).closest(".heart-container") || (e.target as HTMLElement).closest(".ribbon")) {
+      return;
+    }
+    
+    // Don't allow clicking through on first screen if heart isn't opened
+    if (currentIndex === 0 && !isHeartOpened) {
       return;
     }
     
@@ -294,14 +326,120 @@ const BirthdayCard = () => {
             <Sparkles className="w-10 h-10 text-primary animate-twinkle" />
           </div>
 
+          {/* Heart with Ribbon - First Screen Special Animation */}
+          {currentIndex === 0 && !isHeartOpened && (
+            <div className="absolute inset-0 flex items-center justify-center z-30 heart-container">
+              <div className="relative flex items-center justify-center">
+                {/* Complete Heart - Fully Visible */}
+                <div className="relative animate-heartbeat">
+                  <Heart 
+                    className="w-64 h-64 md:w-96 md:h-96" 
+                    fill="hsl(var(--romantic-pink))" 
+                    stroke="hsl(var(--romantic-pink-dark))"
+                    strokeWidth={2}
+                    style={{
+                      filter: "drop-shadow(0 0 30px hsl(var(--romantic-pink) / 0.5))",
+                    }}
+                  />
+                </div>
+                
+                {/* Ribbon Image - On Top */}
+                <div 
+                  className="ribbon absolute top-0 left-1/2 cursor-pointer z-40 transition-all duration-600 ease-out"
+                  onClick={handleRibbonClick}
+                  style={{
+                    transform: isRibbonVisible 
+                      ? "translateX(-50%) translateY(-2rem) scale(1)" 
+                      : "translateX(-50%) translateY(-2rem) scale(0.8)",
+                    opacity: isRibbonVisible ? 1 : 0,
+                    pointerEvents: isRibbonVisible ? 'auto' : 'none',
+                  }}
+                  onMouseEnter={(e) => {
+                    if (isRibbonVisible) {
+                      e.currentTarget.style.transform = "translateX(-50%) translateY(-2rem) scale(1.1)";
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (isRibbonVisible) {
+                      e.currentTarget.style.transform = "translateX(-50%) translateY(-2rem) scale(1)";
+                    }
+                  }}
+                >
+                  <img 
+                    src="/ribbon.png" 
+                    alt="Ribbon" 
+                    className="w-auto h-32 md:h-40 object-contain drop-shadow-lg animate-ribbon-sway"
+                    style={{
+                      filter: "drop-shadow(0 4px 15px hsl(340 82% 52% / 0.4))",
+                    }}
+                  />
+                  {/* Click hint */}
+                  {isRibbonVisible && (
+                    <div className="absolute -bottom-12 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                      <p className="text-sm text-primary/80 animate-pulse">Click the ribbon ♥</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Content Screen */}
           <div className="relative p-12 md:p-16 min-h-[600px] flex flex-col items-center justify-center text-center">
             <div 
-              className={`space-y-6 max-w-2xl transition-all duration-500 ${
+              className={`space-y-6 max-w-2xl transition-all duration-700 ${
                 isTransitioning ? "opacity-0 scale-95" : "opacity-100 scale-100"
+              } ${
+                currentIndex === 0 && !isHeartOpened ? "opacity-0 pointer-events-none scale-90" : "opacity-100 scale-100"
               }`}
             >
-              {/* Hijabi Girl Image on certain screens */}
+              {/* Heart Door Opening Animation - shown during transition */}
+              {currentIndex === 0 && isHeartOpened && (
+                <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none" style={{ perspective: '1000px' }}>
+                  <div className="relative" style={{ width: '256px', height: '256px', transformStyle: 'preserve-3d' }}>
+                    {/* Left half opening */}
+                    <div 
+                      className="absolute inset-0 animate-heart-door-left"
+                      style={{
+                        clipPath: 'polygon(0 0, 50% 0, 50% 100%, 0 100%)',
+                        transformOrigin: 'right center',
+                        transformStyle: 'preserve-3d',
+                      }}
+                    >
+                      <Heart 
+                        className="w-64 h-64 md:w-80 md:h-80" 
+                        fill="hsl(var(--romantic-pink))" 
+                        stroke="hsl(var(--romantic-pink-dark))"
+                        strokeWidth={2}
+                        style={{
+                          filter: "drop-shadow(0 0 50px hsl(var(--romantic-pink) / 0.6))",
+                        }}
+                      />
+                    </div>
+                    {/* Right half opening */}
+                    <div 
+                      className="absolute inset-0 animate-heart-door-right"
+                      style={{
+                        clipPath: 'polygon(50% 0, 100% 0, 100% 100%, 50% 100%)',
+                        transformOrigin: 'left center',
+                        transformStyle: 'preserve-3d',
+                      }}
+                    >
+                      <Heart 
+                        className="w-64 h-64 md:w-80 md:h-80" 
+                        fill="hsl(var(--romantic-pink))" 
+                        stroke="hsl(var(--romantic-pink-dark))"
+                        strokeWidth={2}
+                        style={{
+                          filter: "drop-shadow(0 0 50px hsl(var(--romantic-pink) / 0.6))",
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Avatar Image on certain screens */}
               {(currentIndex === 0 || currentIndex === screens.length - 1) && (
                 <div className="mb-8 flex justify-center">
                   <div 
@@ -312,7 +450,7 @@ const BirthdayCard = () => {
                     }}
                   >
                     <img
-                      src={hijabiGirl}
+                      src={currentIndex === 0 && isHeartOpened ? "/pic.jpeg" : hijabiGirl}
                       alt="Emaan"
                       className="w-40 h-40 rounded-full object-cover animate-float border-4 border-primary/30 group-hover:scale-110 group-hover:border-primary/60 transition-all duration-300"
                       style={{ boxShadow: "var(--shadow-glow)" }}
@@ -350,6 +488,24 @@ const BirthdayCard = () => {
             </div>
           </div>
 
+          {/* Back Button */}
+          {currentIndex > 0 && (
+            <Button
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePrev();
+              }}
+              className="absolute top-6 left-6 rounded-full px-4 py-2 font-semibold z-30"
+              style={{
+                background: "var(--gradient-romantic)",
+                boxShadow: "var(--shadow-romantic)",
+              }}
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back
+            </Button>
+          )}
+
           {/* Progress Indicator */}
           <div className="absolute bottom-6 left-6 text-sm text-muted-foreground">
             {currentIndex + 1} / {screens.length}
@@ -361,8 +517,8 @@ const BirthdayCard = () => {
               e.stopPropagation();
               handleNext();
             }}
-            disabled={showConfetti}
-            className="absolute bottom-6 right-6 rounded-full px-6 py-3 font-semibold"
+            disabled={showConfetti || (currentIndex === 0 && !isHeartOpened)}
+            className="absolute bottom-6 right-6 rounded-full px-6 py-3 font-semibold z-30"
             style={{
               background: "var(--gradient-romantic)",
               boxShadow: "var(--shadow-romantic)",
