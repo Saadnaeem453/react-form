@@ -27,7 +27,8 @@ const screens = [
     title: "To Future ",
     message: "Every prayer I whisper has your name. I pray Allah fills your life with light and ease.",
     nickname: "Alima",
-    dua: "اللهم بارك لها في عمرها وارزقها الخير\n(Allahumma barik laha fi 'umriha warzuqha al-khair)\n\"O Allah, bless her life and grant her good.\"",
+    dua: "اللَّهُمَّ احْفَظْهَا مِنْ كُلِّ شَرٍّ وَسُوءٍ\n(Allahumma ihfazha min kulli sharrin wa su’)\n\"O Allah, protect her from every evil and harm.\"",
+
     hint: "Tap to read more",
   },
   {
@@ -94,6 +95,7 @@ const BirthdayCard = () => {
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [isHeartOpened, setIsHeartOpened] = useState(false);
   const [isRibbonVisible, setIsRibbonVisible] = useState(true);
+  const [showBalloons, setShowBalloons] = useState(false);
   const particleIdRef = useRef(0);
   const rippleIdRef = useRef(0);
 
@@ -137,6 +139,7 @@ const BirthdayCard = () => {
       }, 300);
     } else {
       setShowConfetti(true);
+      setShowBalloons(true);
     }
   }, [currentIndex, isTransitioning]);
 
@@ -289,6 +292,19 @@ const BirthdayCard = () => {
         </div>
       ))}
 
+      {/* Background Blur Overlay - when heart is not opened (behind card) */}
+      {currentIndex === 0 && !isHeartOpened && (
+        <div 
+          className="fixed inset-0 pointer-events-none transition-opacity duration-500"
+          style={{
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
+            backgroundColor: "rgba(0, 0, 0, 0.2)",
+            zIndex: 5,
+          }}
+        />
+      )}
+
       {/* Main Card Container */}
       <div className="relative z-10 min-h-screen flex items-center justify-center p-4">
         <div
@@ -328,7 +344,13 @@ const BirthdayCard = () => {
 
           {/* Heart with Ribbon - First Screen Special Animation */}
           {currentIndex === 0 && !isHeartOpened && (
-            <div className="absolute inset-0 flex items-center justify-center z-30 heart-container">
+            <div 
+              className="absolute inset-0 flex items-center justify-center heart-container" 
+              style={{ 
+                zIndex: 50,
+                isolation: 'isolate',
+              }}
+            >
               <div className="relative flex items-center justify-center">
                 {/* Complete Heart - Fully Visible */}
                 <div className="relative animate-heartbeat">
@@ -336,9 +358,9 @@ const BirthdayCard = () => {
                     className="w-64 h-64 md:w-96 md:h-96" 
                     fill="hsl(var(--romantic-pink))" 
                     stroke="hsl(var(--romantic-pink-dark))"
-                    strokeWidth={2}
+                    strokeWidth={3}
                     style={{
-                      filter: "drop-shadow(0 0 30px hsl(var(--romantic-pink) / 0.5))",
+                      filter: "drop-shadow(0 0 40px hsl(var(--romantic-pink) / 0.8)) drop-shadow(0 0 20px hsl(var(--romantic-pink) / 0.6))",
                     }}
                   />
                 </div>
@@ -368,9 +390,9 @@ const BirthdayCard = () => {
                   <img 
                     src="/ribbon.png" 
                     alt="Ribbon" 
-                    className="w-auto h-32 md:h-40 object-contain drop-shadow-lg animate-ribbon-sway"
+                    className="w-auto h-32 md:h-40 object-contain animate-ribbon-sway"
                     style={{
-                      filter: "drop-shadow(0 4px 15px hsl(340 82% 52% / 0.4))",
+                      filter: "drop-shadow(0 4px 20px hsl(340 82% 52% / 0.6)) drop-shadow(0 2px 10px hsl(340 82% 52% / 0.4)) brightness(1.1)",
                     }}
                   />
                   {/* Click hint */}
@@ -470,13 +492,57 @@ const BirthdayCard = () => {
                 {currentScreen.message}
               </p>
 
-              {currentScreen.dua && (
-                <p className="text-base italic text-primary/80 mt-4 flex items-center justify-center gap-2">
-                  <Sparkles className="w-4 h-4" />
-                  {currentScreen.dua}
-                  <Sparkles className="w-4 h-4" />
-                </p>
-              )}
+              {currentScreen.dua && (() => {
+                // Parse dua: Arabic, transliteration, and translation
+                const parts = currentScreen.dua.split('\n');
+                const arabic = parts[0]?.trim() || '';
+                const transliteration = parts[1]?.trim().replace(/^\(|\)$/g, '') || '';
+                const translation = parts[2]?.trim().replace(/^["']|["']$/g, '') || '';
+                
+                return (
+                  <div className="mt-6 space-y-4 max-w-2xl mx-auto">
+                    <div className="flex items-center justify-center gap-3 mb-3">
+                      <Sparkles className="w-5 h-5 text-primary animate-twinkle" />
+                      <div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+                      <Sparkles className="w-5 h-5 text-primary animate-twinkle" />
+                    </div>
+                    
+                    {/* Arabic Text */}
+                    {arabic && (
+                      <p 
+                        className="text-2xl md:text-3xl font-bold text-primary text-center leading-relaxed mb-2"
+                        dir="rtl"
+                        style={{
+                          fontFamily: "'Amiri', 'Noto Sans Arabic', 'Arial', sans-serif",
+                          letterSpacing: "0.05em",
+                          textShadow: "0 2px 12px hsl(340 82% 52% / 0.4), 0 0 20px hsl(340 82% 52% / 0.2)",
+                        }}
+                      >
+                        {arabic}
+                      </p>
+                    )}
+                    
+                    {/* Transliteration */}
+                    {transliteration && (
+                      <p className="text-sm md:text-base text-muted-foreground/80 text-center italic font-light mb-1">
+                        {transliteration}
+                      </p>
+                    )}
+                    
+                    {/* English Translation */}
+                    {translation && (
+                      <p className="text-base md:text-lg text-foreground text-center leading-relaxed font-medium">
+                        {translation}
+                      </p>
+                    )}
+                    
+                    <div className="flex items-center justify-center gap-3 mt-3">
+                      <div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+                      <Sparkles className="w-5 h-5 text-primary animate-twinkle" />
+                    </div>
+                  </div>
+                );
+              })()}
 
               {currentScreen.footer && (
                 <p className="text-xl font-semibold text-foreground mt-6">
@@ -528,6 +594,94 @@ const BirthdayCard = () => {
           </Button>
         </div>
       </div>
+
+      {/* Balloon Animation - Flying from bottom to top */}
+      {showBalloons && (
+        <div className="fixed inset-0 pointer-events-none z-50">
+          {/* Balloon 1 */}
+          <div
+            className="absolute animate-balloon-fly"
+            style={{
+              left: "20%",
+              bottom: "-10%",
+              animationDelay: "0s",
+              animationDuration: "8s",
+            }}
+          >
+            <img
+              src="/b1.png"
+              alt="Balloon 1"
+              className="w-24 h-32 md:w-32 md:h-40 object-contain drop-shadow-lg"
+            />
+          </div>
+          
+          {/* Balloon 2 */}
+          <div
+            className="absolute animate-balloon-fly"
+            style={{
+              left: "70%",
+              bottom: "-10%",
+              animationDelay: "1s",
+              animationDuration: "9s",
+            }}
+          >
+            <img
+              src="/b2.png"
+              alt="Balloon 2"
+              className="w-24 h-32 md:w-32 md:h-40 object-contain drop-shadow-lg"
+            />
+          </div>
+          
+          {/* Additional balloons for more effect */}
+          <div
+            className="absolute animate-balloon-fly"
+            style={{
+              left: "45%",
+              bottom: "-10%",
+              animationDelay: "0.5s",
+              animationDuration: "8.5s",
+            }}
+          >
+            <img
+              src="/b1.png"
+              alt="Balloon"
+              className="w-20 h-28 md:w-28 md:h-36 object-contain drop-shadow-lg opacity-80"
+            />
+          </div>
+          
+          <div
+            className="absolute animate-balloon-fly"
+            style={{
+              left: "10%",
+              bottom: "-10%",
+              animationDelay: "1.5s",
+              animationDuration: "9.5s",
+            }}
+          >
+            <img
+              src="/b2.png"
+              alt="Balloon"
+              className="w-20 h-28 md:w-28 md:h-36 object-contain drop-shadow-lg opacity-80"
+            />
+          </div>
+          
+          <div
+            className="absolute animate-balloon-fly"
+            style={{
+              left: "80%",
+              bottom: "-10%",
+              animationDelay: "2s",
+              animationDuration: "10s",
+            }}
+          >
+            <img
+              src="/b1.png"
+              alt="Balloon"
+              className="w-20 h-28 md:w-28 md:h-36 object-contain drop-shadow-lg opacity-80"
+            />
+          </div>
+        </div>
+      )}
 
       {/* Confetti Effect */}
       {showConfetti && (

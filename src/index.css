@@ -318,4 +318,32 @@ All colors MUST be HSL.
   .animate-ribbon-sway {
     animation: ribbonSway 2s ease-in-out infinite;
   }
+
+  /* Balloon Flying Animation */
+  @keyframes balloonFly {
+    0% {
+      transform: translateY(0) translateX(0) rotate(0deg);
+      opacity: 1;
+    }
+    25% {
+      transform: translateY(-25vh) translateX(10px) rotate(5deg);
+      opacity: 1;
+    }
+    50% {
+      transform: translateY(-50vh) translateX(-5px) rotate(-3deg);
+      opacity: 1;
+    }
+    75% {
+      transform: translateY(-75vh) translateX(8px) rotate(4deg);
+      opacity: 0.9;
+    }
+    100% {
+      transform: translateY(-110vh) translateX(0) rotate(0deg);
+      opacity: 0;
+    }
+  }
+
+  .animate-balloon-fly {
+    animation: balloonFly linear forwards;
+  }
 }
