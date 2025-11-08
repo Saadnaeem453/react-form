@@ -65,7 +65,7 @@ const screens = [
     title: "Gift of faith",
     message: "I ask Allah to strengthen your iman, to make your heart firm, and to surround you with mercy.",
     nickname: "",
-    dua: "ربنا زدها إيمانا وطمأنينة\n(Rabbana zidha imanan wa tum'anīnah)\n\"O Lord, increase her in faith and tranquility.\"",
+    dua: "ربنا زدها إيمانا وطمأنينة\n(Rabbana zidha imanan wa tum'anīnah)\n\"O Allah, increase her in faith and tranquility.\"",
     hint: "Almost there",
   },
   {
